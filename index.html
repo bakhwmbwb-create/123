@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>شباب البكالوريا</title>
+
+  <style>
+    :root {
+      --bg: #05080d;
+      --panel: #0b111a;
+      --border: #1b2838;
+      --accent: #00ff88;
+      --danger: #ff3b4d;
+      --text: #e6edf3;
+      --muted: #7d8b9b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #0d1624 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: "Courier New", Tahoma, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 860px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 28px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    #loading-screen {
+      display: block;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .header h1 {
+      font-size: 22px;
+      color: var(--accent);
+      letter-spacing: 1px;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      background: var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--accent);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .progress-wrapper {
+      background: #04060a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      height: 24px;
+      overflow: hidden;
+      margin: 16px 0 10px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #008f5a, var(--accent));
+      box-shadow: 0 0 14px rgba(0, 255, 136, 0.5);
+      transition: width 0.2s ease;
+    }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .terminal {
+      background: #030508;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px;
+      height: 190px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.7;
+      color: #8be9b5;
+      direction: ltr;
+      text-align: left;
+    }
+
+    #result-screen {
+      display: none;
+      text-align: center;
+      padding: 30px 10px;
+    }
+
+    .alert-title {
+      font-size: 32px;
+      color: var(--danger);
+      margin-bottom: 15px;
+      text-shadow: 0 0 18px rgba(255, 59, 77, 0.45);
+    }
+
+    .alert-sub {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+
+    .success-icon {
+      font-size: 65px;
+      color: var(--danger);
+      margin-bottom: 20px;
+      text-shadow: 0 0 20px var(--danger);
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 18px;
+      }
+
+      .alert-title {
+        font-size: 25px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <div id="loading-screen">
+
+      <div class="header">
+        <h1>جاري السيطرة...</h1>
+        <div class="status-dot"></div>
+      </div>
+
+      <div class="progress-wrapper">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+
+      <div class="progress-info">
+        <span id="statusText">تهيئة الاتصال...</span>
+        <span id="percentText">0%</span>
+      </div>
+
+      <div class="terminal" id="terminal"></div>
+
+    </div>
+
+    <div id="result-screen">
+
+      <div class="success-icon">⚠</div>
+
+      <h1 class="alert-title">
+        تم تهكير الجهاز بنجاح
+      </h1>
+
+      <p class="alert-sub">
+      .
+      </p>
+
+    </div>
+
+  </div>
+
+  <script>
+    const loadingScreen = document.getElementById("loading-screen");
+    const resultScreen = document.getElementById("result-screen");
+    const progressBar = document.getElementById("progressBar");
+    const percentText = document.getElementById("percentText");
+    const statusText = document.getElementById("statusText");
+    const terminal = document.getElementById("terminal");
+
+    const logs = [
+      "[SYS] Initializing demo...",
+      "[NET] Checking visual connection...",
+      "[AUTH] Demo verification...",
+      "[IO] Preparing display...",
+      "[SYNC] Loading demo screen...",
+      "[SEC] Updating interface...",
+      "[OK] Demo completed."
+    ];
+
+    const statuses = [
+      "تهيئة الاتصال...",
+      "جاري التحقق من الجلسة...",
+      "تجهيز العرض...",
+      "مزامنة البيانات التجريبية...",
+      "اكتملت العملية."
+    ];
+
+    let progress = 0;
+    let logIndex = 0;
+
+    const timer = setInterval(() => {
+
+      progress += Math.floor(Math.random() * 6) + 2;
+
+      if (progress > 100) {
+        progress = 100;
+      }
+
+      progressBar.style.width = progress + "%";
+      percentText.textContent = progress + "%";
+
+      const sIdx = Math.min(
+        statuses.length - 1,
+        Math.floor((progress / 100) * statuses.length)
+      );
+
+      statusText.textContent = statuses[sIdx];
+
+      if (
+        logIndex < logs.length &&
+        progress >= ((logIndex + 1) / logs.length) * 95
+      ) {
+        const line = document.createElement("div");
+        line.textContent = logs[logIndex++];
+        terminal.appendChild(line);
+        terminal.scrollTop = terminal.scrollHeight;
+      }
+
+      if (progress >= 100) {
+
+        clearInterval(timer);
+
+        setTimeout(() => {
+          loadingScreen.style.display = "none";
+          resultScreen.style.display = "block";
+        }, 500);
+
+      }
+
+    }, 180);
+
+  </script>
+
+</body>
+</html>
